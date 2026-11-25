@@ -1,4 +1,5 @@
-////V6 complete — filter/sort + multi-select drag + importEmotes
+////V7 complete — filter/sort + multi-select drag + importEmotes
+//// Default (date) puts Holyplex last; other sorts are free
 (function () {
     if (window.__emoteSortFull) return;
     window.__emoteSortFull = true;
@@ -9,7 +10,7 @@
     var metaByName = Object.create(null);
     var sourceList = [];
     var metaReady = false;
-    var controlscontrolsReady = false;
+    var controlsReady = false;
     var defaultApplied = false;
     var advancedToggleReady = false;
     var selectedSources = [];
@@ -38,6 +39,20 @@
 
     function isStaff() {
         return window.CLIENT && CLIENT.rank >= 2;
+    }
+
+    function isHolyplex(emote) {
+        return norm(metaFor(emote.name).source) === "holyplex";
+    }
+
+    function pushHolyplexLast(list) {
+        var main = [];
+        var holy = [];
+        (list || []).forEach(function (e) {
+            if (isHolyplex(e)) holy.push(e);
+            else main.push(e);
+        });
+        return main.concat(holy);
     }
 
     function addedTime(emote) {
@@ -112,7 +127,9 @@
 
     function sortEmotes(list) {
         var result = list.slice();
-        if (sortMode === "custom") return result;
+        if (sortMode === "custom") {
+            return result;
+        }
         if (sortMode === "plex") {
             result.sort(function (a, b) {
                 var sa = metaFor(a.name).source;
@@ -124,13 +141,14 @@
                 if (pa !== pb) return pa - pb;
                 return originalIndex(a) - originalIndex(b);
             });
-        } else {
-            result.sort(function (a, b) {
-                var difference = addedTime(a) - addedTime(b);
-                return difference || originalIndex(a) - originalIndex(b);
-            });
+            return result;
         }
-        return result;
+        // default "date" / Newest: by date, Holyplex at the end
+        result.sort(function (a, b) {
+            var difference = addedTime(a) - addedTime(b);
+            return difference || originalIndex(a) - originalIndex(b);
+        });
+        return pushHolyplexLast(result);
     }
 
     function getFilteredEmotes() {
@@ -235,8 +253,7 @@
 
     function nameFromNode(node) {
         if (!node) return "";
-        var n =
-            node.getAttribute && node.getAttribute("data-emote-name");
+        var n = node.getAttribute && node.getAttribute("data-emote-name");
         if (n) return n.trim();
         if (node.tagName === "IMG") {
             n = node.getAttribute("data-emote-name");
@@ -277,8 +294,7 @@
         var root = document.querySelector("#emotelist");
         if (!root) return;
         Array.prototype.forEach.call(root.querySelectorAll("img"), function (img) {
-            var el =
-                img.closest("a, button, .emote, td, li, div") || img;
+            var el = img.closest("a, button, .emote, td, li, div") || img;
             var n = norm(nameFromNode(el));
             el.style.outline = selectedNames[n] ? "2px solid #ffd700" : "";
         });
@@ -304,7 +320,7 @@
         if (insertAt < 0) insertAt = rest.length;
 
         var next = rest.slice(0, insertAt).concat(moving, rest.slice(insertAt));
-        sortMode = "custom"; // do not let date/plex resort after drag
+        sortMode = "custom";
         applyList(next);
         console.log(
             "[emote-sort] moved",
@@ -618,7 +634,11 @@
             filter.button.textContent =
                 count === sourceList.length
                     ? "Show/Hide Plex ▾"
-                    : "Show/Hide Plex (" + count + "/" + sourceList.length + ") ▾";
+                    : "Show/Hide Plex (" +
+                      count +
+                      "/" +
+                      sourceList.length +
+                      ") ▾";
         }
 
         sourceList.forEach(function (source) {
@@ -807,7 +827,7 @@
         selectedSources = sourceList.slice();
         if (refreshList()) {
             defaultApplied = true;
-            console.log("[emote-sort] default date order applied");
+            console.log("[emote-sort] default date order (Holyplex last)");
         }
     }
 
@@ -872,12 +892,11 @@
         }
         if (signature !== lastEmoteSignature) {
             lastEmoteSignature = signature;
-            // Never auto-resort while user is arranging
             if (sortMode !== "custom" && !dragEnabled) {
                 refreshList();
             }
         }
     }, 2000);
 
-    console.log("[emote-sort] ready v6-complete");
+    console.log("[emote-sort] ready v6-holyplex-default-last");
 })();
