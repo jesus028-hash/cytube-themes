@@ -362,69 +362,44 @@
 
   placeButton();
   setInterval(placeButton, 2000);
-  //v6
+  //////////////v6
 
-  (function () {
-    var TRIGGER = "!__tvlicence_check_73921";
+  
+//////////////// TV LICENCE POPUP + ADMIN BUTTON ////////////////
 
-    // Only channel admins and owners get the button
-    if (typeof CLIENT === "undefined" ||
-        typeof Rank === "undefined" ||
-        CLIENT.rank < Rank.Admin) return;
+(function () {
+    "use strict";
 
-    // Create the admin button
-    function addAdminButton() {
-        if (document.getElementById("tv-licence-admin")) return;
+    // Prevent duplicate installation
+    if (window.__tvLicenceInstalled) return;
+    window.__tvLicenceInstalled = true;
 
-        var controls = document.getElementById("chat-controls");
-        if (!controls) return;
+    var TRIGGER = "TVLICENCE_POPUP_2026_HOLYPLEX";
 
-        var button = document.createElement("button");
-        button.id = "tv-licence-admin";
-        button.textContent = "TV Licence Check";
-
-        button.style.cssText =
-            "background:#302b18;color:#f5d77b;" +
-            "border:2px solid #75632b;border-radius:6px;" +
-            "padding:10px 14px;margin:5px;" +
-            "font-weight:bold;cursor:pointer;";
-
-        button.onclick = function () {
-            if (CLIENT.rank >= Rank.Admin) {
-                socket.emit("chatMsg", {msg:TRIGGER});
-            }
-        };
-
-        controls.appendChild(button);
+    // Only admins and owners get the button
+    function isAdmin() {
+        return window.CLIENT &&
+            window.Rank &&
+            CLIENT.rank >= Rank.Admin;
     }
 
-    // Display the popup
+    // Create the popup
     function showLicencePopup() {
-        if (document.getElementById("licence-popup")) return;
+        if (document.getElementById("tv-licence-popup")) return;
 
         var popup = document.createElement("div");
-        popup.id = "licence-popup";
+        popup.id = "tv-licence-popup";
 
         popup.style.cssText =
             "position:fixed;top:50%;left:50%;" +
             "transform:translate(-50%,-50%);" +
-            "z-index:999999;background:#242424;color:white;" +
-            "width:600px;max-width:95vw;text-align:center;" +
-            "border:2px solid #444;font-family:Arial,sans-serif;" +
+            "z-index:999999;background:#242424;" +
+            "color:white;width:600px;max-width:95vw;" +
+            "text-align:center;border:2px solid #444;" +
+            "font-family:Arial,sans-serif;" +
             "box-shadow:0 0 20px black;";
 
-        popup.innerHTML =
-            '<div style="padding:35px 25px 25px;">' +
-            '<h1 style="color:#f54997;font-size:40px;margin:0 0 18px;">Got a TV Licence?</h1>' +
-            '<p style="font-size:21px;line-height:1.4;">You need one to watch any programme on this channel – live, catch-up or on-demand.</p>' +
-            '<a href="https://discord.gg/9WaW3BqpG" target="_blank" rel="noopener noreferrer" style="color:#f54997;font-size:18px;font-weight:bold;text-decoration:none;">↗ Find out more</a>' +
-            '</div>' +
-            '<button>I have a TV Licence.</button>' +
-            '<button>I don\'t have a TV Licence.</button>';
-
-        document.body.appendChild(popup);
-
-        popup.querySelectorAll("button").forEach(function (button) {
+        function styleButton(button) {
             button.style.cssText =
                 "display:block;width:100%;padding:23px 10px;" +
                 "background:#242424 !important;color:white !important;" +
@@ -435,37 +410,119 @@
             button.onmouseenter = function () {
                 button.style.setProperty("background","#383838","important");
             };
-
             button.onmouseleave = function () {
                 button.style.setProperty("background","#242424","important");
             };
-        });
+        }
 
-        var buttons = popup.querySelectorAll("button");
+        function showMessage(message) {
+            popup.innerHTML = "";
 
-        buttons[0].onclick = function () {
-            showResult("Thank you for your support and God Bless the King");
+            var content = document.createElement("div");
+            content.style.cssText =
+                "padding:45px 30px;background:#242424;";
+
+            var heading = document.createElement("h1");
+            heading.textContent = message;
+            heading.style.cssText =
+                "color:#f54997;font-size:28px;line-height:1.5;margin:0 0 30px;";
+
+            var close = document.createElement("button");
+            close.textContent = "Close";
+            styleButton(close);
+            close.onclick = function () {
+                popup.remove();
+            };
+
+            content.appendChild(heading);
+            popup.appendChild(content);
+            popup.appendChild(close);
+        }
+
+        popup.innerHTML =
+            '<div style="padding:35px 25px 25px;">' +
+            '<h1 style="color:#f54997;font-size:40px;margin:0 0 18px;">Got a TV Licence?</h1>' +
+            '<p style="font-size:21px;line-height:1.4;">You need one to watch any programme on this channel – live, catch-up or on-demand.</p>' +
+            '<a href="https://discord.gg/9WaW3BqpG" target="_blank" rel="noopener noreferrer" style="color:#f54997;font-size:18px;font-weight:bold;text-decoration:none;">↗ Find out more</a>' +
+            '</div>' +
+            '<button type="button" id="lic-yes">I have a TV Licence.</button>' +
+            '<button type="button" id="lic-no">I don\'t have a TV Licence.</button>';
+
+        document.body.appendChild(popup);
+
+        popup.querySelectorAll("button").forEach(styleButton);
+
+        popup.querySelector("#lic-yes").onclick = function () {
+            showMessage(
+                "Thank you for your support and God Bless the King"
+            );
         };
 
-        buttons[1].onclick = function () {
-            showResult("We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King");
+        popup.querySelector("#lic-no").onclick = function () {
+            showMessage(
+                "We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King"
+            );
         };
     }
 
-    function showResult(message) {
-        var popup = document.getElementById("licence-popup");
-        if (!popup) return;
+    // Listen for the broadcast trigger
+    if (window.socket) {
+        socket.on("chatMsg", function (data) {
+            if (data && data.msg === TRIGGER) {
+                showLicencePopup();
+            }
+        });
+    } else {
+        console.error("[TV Licence] CyTube socket not found.");
+    }
 
-        popup.innerHTML = "";
+    // Add admin button underneath chat
+    function addAdminButton() {
+        if (!isAdmin()) return;
 
-        var content = document.createElement("div");
-        content.style.cssText = "padding:45px 30px;background:#242424;";
+        var controls = document.getElementById("chat-controls");
+        if (!controls) return;
 
-        var heading = document.createElement("h1");
-        heading.textContent = message;
-        heading.style.cssText =
-            "color:#f54997;font-size:28px;line-height:1.5;margin:0 0 30px;";
+        if (document.getElementById("tv-licence-trigger")) return;
 
-        var close = document.createElement("button");
-        close,
+        var button = document.createElement("button");
+        button.id = "tv-licence-trigger";
+        button.type = "button";
+        button.textContent = "TV Licence Check";
+
+        button.style.cssText =
+            "margin:4px;padding:6px 12px;" +
+            "background:#292929;color:#f5d477;" +
+            "border:1px solid #806c36;border-radius:4px;" +
+            "font-weight:bold;cursor:pointer;";
+
+        button.onclick = function () {
+            if (!isAdmin()) return;
+
+            if (!window.socket) {
+                alert("CyTube socket is unavailable.");
+                return;
+            }
+
+            socket.emit("chatMsg", { msg: TRIGGER });
+        };
+
+        controls.appendChild(button);
+    }
+
+    addAdminButton();
+
+    // Retry while CyTube finishes building its chat controls
+    var attempts = 0;
+    var retry = setInterval(function () {
+        addAdminButton();
+        attempts++;
+
+        if (document.getElementById("tv-licence-trigger") || attempts >= 40) {
+            clearInterval(retry);
+        }
+    }, 500);
+
+    console.log("[TV Licence] Popup and admin trigger installed.");
+
 })();
