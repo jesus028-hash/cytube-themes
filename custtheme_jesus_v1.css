@@ -1,4 +1,4 @@
-/* custtheme_jesus - adapted from custtheme_christmas (Nexus)
+/*v2 custtheme_jesus - adapted from custtheme_christmas (Nexus)
    Christmas lights banner → soft angelic light rays
    Red/green → gold, white, soft blue heavenly palette
 */
@@ -95,17 +95,21 @@
   border-color: rgba(255, 215, 100, 0.5) !important;
 }
 
+/* AFK button - blue when AFK, gold when active */
 #afktoggle {
-  color: #7ec8e3;
-}
-#afktoggle:hover {
-  color: #a8e0f5;
-}
-#afktoggle.afkactive {
   color: #c9a227;
 }
-#afktoggle.afkactive:hover {
+
+#afktoggle:hover {
   color: #ffd700;
+}
+
+#afktoggle.afkactive {
+  color: #7ec8e3;
+}
+
+#afktoggle.afkactive:hover {
+  color: #a8e0f5;
 }
 
 .btn-danger {
