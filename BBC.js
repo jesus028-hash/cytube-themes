@@ -5,10 +5,10 @@
     if (window.__tvLicenceInstalled) return;
     window.__tvLicenceInstalled = true;
 
-    var TRIGGER = "TVLICENCE_POPUP_2026_HOLYPLEX";
+    var TRIGGER = " Mandated_licence_check";
     var MIN_RANK = 3;
 
-    //v1 Admin and owner check
+    //v2 Admin and owner check
     function canUseButton() {
         return !!(
             window.CLIENT &&
