@@ -137,11 +137,11 @@
         }
 
         addChoice("I have a TV Licence.", () => {
-            showResult("Thank you for your support and God Bless the King");
+            showResult("Thank you for your support and God Save the King");
         });
 
         addChoice("I don't have a TV Licence.", () => {
-            showResult("We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King");
+            showResult("We have automatically taken $230 from your bank account. Thank you for your support and God Save the King");
         });
 
         document.body.appendChild(popup);
