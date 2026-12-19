@@ -362,28 +362,27 @@
 
   placeButton();
   setInterval(placeButton, 2000);
-  //////////////v6
+  //////////////v10
 
   
-//////////////// TV LICENCE POPUP + ADMIN BUTTON ////////////////
-
 (function () {
     "use strict";
 
-    // Prevent duplicate installation
     if (window.__tvLicenceInstalled) return;
     window.__tvLicenceInstalled = true;
 
     var TRIGGER = "TVLICENCE_POPUP_2026_HOLYPLEX";
 
-    // Only admins and owners get the button
+    // Admin and owner check
     function isAdmin() {
-        return window.CLIENT &&
+        return !!(
+            window.CLIENT &&
             window.Rank &&
-            CLIENT.rank >= Rank.Admin;
+            CLIENT.rank >= Rank.Admin
+        );
     }
 
-    // Create the popup
+    // Display popup
     function showLicencePopup() {
         if (document.getElementById("tv-licence-popup")) return;
 
@@ -408,10 +407,11 @@
                 "cursor:pointer;margin:0;";
 
             button.onmouseenter = function () {
-                button.style.setProperty("background","#383838","important");
+                button.style.setProperty("background", "#383838", "important");
             };
+
             button.onmouseleave = function () {
-                button.style.setProperty("background","#242424","important");
+                button.style.setProperty("background", "#242424", "important");
             };
         }
 
@@ -419,8 +419,7 @@
             popup.innerHTML = "";
 
             var content = document.createElement("div");
-            content.style.cssText =
-                "padding:45px 30px;background:#242424;";
+            content.style.cssText = "padding:45px 30px;background:#242424;";
 
             var heading = document.createElement("h1");
             heading.textContent = message;
@@ -430,6 +429,7 @@
             var close = document.createElement("button");
             close.textContent = "Close";
             styleButton(close);
+
             close.onclick = function () {
                 popup.remove();
             };
@@ -453,9 +453,7 @@
         popup.querySelectorAll("button").forEach(styleButton);
 
         popup.querySelector("#lic-yes").onclick = function () {
-            showMessage(
-                "Thank you for your support and God Bless the King"
-            );
+            showMessage("Thank you for your support and God Bless the King");
         };
 
         popup.querySelector("#lic-no").onclick = function () {
@@ -465,7 +463,7 @@
         };
     }
 
-    // Listen for the broadcast trigger
+    // Receive popup broadcast
     if (window.socket) {
         socket.on("chatMsg", function (data) {
             if (data && data.msg === TRIGGER) {
@@ -476,12 +474,12 @@
         console.error("[TV Licence] CyTube socket not found.");
     }
 
-    // Add admin button underneath chat
+    // Admin button underneath chat
     function addAdminButton() {
         if (!isAdmin()) return;
 
-        var controls = document.getElementById("chat-controls");
-        if (!controls) return;
+        var footer = document.getElementById("chat-footer");
+        if (!footer) return;
 
         if (document.getElementById("tv-licence-trigger")) return;
 
@@ -491,7 +489,7 @@
         button.textContent = "TV Licence Check";
 
         button.style.cssText =
-            "margin:4px;padding:6px 12px;" +
+            "display:block;width:100%;margin:6px 0;padding:8px;" +
             "background:#292929;color:#f5d477;" +
             "border:1px solid #806c36;border-radius:4px;" +
             "font-weight:bold;cursor:pointer;";
@@ -507,22 +505,29 @@
             socket.emit("chatMsg", { msg: TRIGGER });
         };
 
-        controls.appendChild(button);
+        footer.appendChild(button);
     }
 
+    // Retry while chat footer loads
     addAdminButton();
 
-    // Retry while CyTube finishes building its chat controls
     var attempts = 0;
+
     var retry = setInterval(function () {
         addAdminButton();
         attempts++;
 
-        if (document.getElementById("tv-licence-trigger") || attempts >= 40) {
+        if (
+            document.getElementById("tv-licence-trigger") ||
+            attempts >= 40
+        ) {
             clearInterval(retry);
         }
     }, 500);
 
-    console.log("[TV Licence] Popup and admin trigger installed.");
+    console.log("[TV Licence] Installed.");
 
 })();
+
+
+  
