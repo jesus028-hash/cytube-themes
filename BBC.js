@@ -1,194 +1,252 @@
-///v3
+/////v4
+
 
 (function () {
     "use strict";
 
     const OWNER = "JesusBigDink";
     const COMMAND = "!tvlicence";
-    const BUTTON_ID = "btn-tv-licence";
+    const POPUP_ID = "tv-licence-popup";
+    const BUTTON_ID = "tv-licence-button";
 
-    const isOwner = () =>
-        window.CLIENT &&
-        CLIENT.name &&
-        CLIENT.name.toLowerCase() === OWNER.toLowerCase();
+    // Prevent duplicate installation if the script is loaded again.
+    if (window.__tvLicenceInstalled) return;
+    window.__tvLicenceInstalled = true;
 
-    function findGifButton() {
-        const elements = [...document.querySelectorAll(
-            "button, a, input[type='button'], span[role='button'], div[role='button']"
-        )];
-
-        return elements.find(el => {
-            const text = (
-                (el.innerText || "") + " " +
-                (el.id || "") + " " +
-                (typeof el.className === "string" ? el.className : "")
-            ).toLowerCase();
-
-            return text.includes("gif");
-        }) || document.getElementById("emotelistbtn");
+    // Check whether this browser belongs to the channel owner.
+    function isOwner() {
+        return !!(
+            window.CLIENT &&
+            (CLIENT.name === OWNER || CLIENT.username === OWNER)
+        );
     }
 
-    function copyThemeFrom(anchor, btn) {
-        const style = getComputedStyle(anchor);
-
-        btn.className = anchor.className || "";
-        Object.assign(btn.style, {
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            verticalAlign: "middle",
-            marginLeft: "6px",
-            cursor: "pointer",
-            boxSizing: "border-box"
-        });
-
-        [
-            "width", "height", "padding", "border",
-            "borderRadius", "background", "backgroundColor",
-            "boxShadow", "color"
-        ].forEach(p => btn.style[p] = style[p]);
-    }
-
+    // The original popup design.
     function showPopup() {
-        if (document.getElementById("tv-licence-overlay")) return;
+        if (document.getElementById(POPUP_ID)) return;
 
-        const overlay = document.createElement("div");
-        overlay.id = "tv-licence-overlay";
-        Object.assign(overlay.style, {
-            position: "fixed",
-            inset: "0",
-            background: "rgba(0,0,0,0.65)",
-            zIndex: "999999",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-        });
+        const popup = document.createElement("div");
+        popup.id = POPUP_ID;
 
-        const box = document.createElement("div");
-        Object.assign(box.style, {
-            width: "380px",
-            maxWidth: "90%",
-            background: "#333",
-            color: "#eee",
-            padding: "20px",
-            borderRadius: "3px",
-            fontFamily: "Arial, sans-serif",
-            boxShadow: "0 5px 25px rgba(0,0,0,0.6)"
-        });
-
-        box.innerHTML = `
-            <h2 style="color:#e5a0bd;margin:0 0 15px;font-size:21px;">
-                Got a TV Licence?
-            </h2>
-
-            <p style="font-size:14px;line-height:1.5;margin:0 0 12px;">
-                You need one to watch any programme on this channel – live,
-                catch-up or on-demand.
-            </p>
-
-            <p style="margin:0 0 18px;">
-                <a href="https://discord.gg/9WaW3BqpG"
-                   target="_blank"
-                   style="color:#e5a0bd;text-decoration:underline;">
-                    Find out more
-                </a>
-            </p>
-
-            <div id="tv-licence-options">
-                <div id="tv-licence-yes"
-                     style="padding:12px;background:#444;color:white;
-                     cursor:pointer;border-top:1px solid #555;">
-                    I have a TV Licence.
-                </div>
-
-                <div id="tv-licence-no"
-                     style="padding:12px;background:#444;color:white;
-                     cursor:pointer;border-top:1px solid #555;
-                     border-bottom:1px solid #555;">
-                    I don't have a TV Licence.
-                </div>
-            </div>
-
-            <div id="tv-licence-result"
-                 style="display:none;text-align:center;">
-                <p id="tv-licence-message"
-                   style="font-size:15px;line-height:1.5;margin:12px 0 20px;">
-                </p>
-                <button id="tv-licence-close"
-                        style="padding:7px 22px;background:#444;
-                        color:white;border:1px solid #666;cursor:pointer;">
-                    Close
-                </button>
-            </div>
+        popup.style.cssText = `
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 999999;
+            background: #242424;
+            color: white;
+            width: 600px;
+            max-width: 95vw;
+            text-align: center;
+            border: 2px solid #444;
+            font-family: Arial, sans-serif;
+            box-shadow: 0 0 30px #000;
         `;
 
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
+        function showResult(message) {
+            popup.innerHTML = "";
 
-        function result(message) {
-            box.querySelector("#tv-licence-options").style.display = "none";
-            box.querySelector("#tv-licence-result").style.display = "block";
-            box.querySelector("#tv-licence-message").textContent = message;
+            const content = document.createElement("div");
+            content.style.cssText = "padding:35px 25px 25px;";
+
+            const heading = document.createElement("h1");
+            heading.textContent = message;
+            heading.style.cssText = `
+                color: #f54997;
+                font-size: 40px;
+                margin: 0;
+            `;
+
+            content.appendChild(heading);
+
+            const close = document.createElement("button");
+            close.textContent = "Close";
+            close.style.cssText = `
+                display: block;
+                width: 100%;
+                padding: 23px;
+                background: #242424;
+                color: white;
+                border: 0;
+                border-top: 2px solid #444;
+                font-size: 22px;
+                font-weight: bold;
+                cursor: pointer;
+            `;
+            close.onmouseenter = () => close.style.background = "#383838";
+            close.onmouseleave = () => close.style.background = "#242424";
+            close.onclick = () => popup.remove();
+
+            popup.appendChild(content);
+            popup.appendChild(close);
         }
 
-        box.querySelector("#tv-licence-yes").onclick = () => {
-            result("Thank you for your support and God Bless the King");
-        };
+        const content = document.createElement("div");
+        content.style.cssText = "padding:35px 25px 25px;";
 
-        box.querySelector("#tv-licence-no").onclick = () => {
-            result("We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King");
-        };
+        const heading = document.createElement("h1");
+        heading.textContent = "Got a TV Licence?";
+        heading.style.cssText = `
+            color: #f54997;
+            font-size: 40px;
+            margin: 0 0 20px;
+        `;
 
-        box.querySelector("#tv-licence-close").onclick = () => overlay.remove();
+        const description = document.createElement("p");
+        description.textContent =
+            "You need one to watch any programme on this channel – live, catch-up or on-demand.";
+        description.style.cssText = `
+            font-size: 21px;
+            margin: 0 0 20px;
+        `;
+
+        const link = document.createElement("a");
+        link.href = "https://discord.gg/9WaW3BqpG";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "↗ Find out more";
+        link.style.cssText = `
+            color: #f54997;
+            font-size: 18px;
+            text-decoration: none;
+        `;
+
+        content.append(heading, description, link);
+        popup.appendChild(content);
+
+        function addChoice(label, action) {
+            const button = document.createElement("button");
+            button.textContent = label;
+            button.style.cssText = `
+                display: block;
+                width: 100%;
+                padding: 23px;
+                background: #242424;
+                color: white;
+                border: 0;
+                border-top: 2px solid #444;
+                font-size: 22px;
+                font-weight: bold;
+                cursor: pointer;
+            `;
+            button.onmouseenter = () => button.style.background = "#383838";
+            button.onmouseleave = () => button.style.background = "#242424";
+            button.onclick = action;
+            popup.appendChild(button);
+        }
+
+        addChoice("I have a TV Licence.", () => {
+            showResult("Thank you for your support and God Bless the King");
+        });
+
+        addChoice("I don't have a TV Licence.", () => {
+            showResult("We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King");
+        });
+
+        document.body.appendChild(popup);
     }
 
+    // Listen for messages broadcast by CyTube.
+    if (window.socket && typeof socket.on === "function") {
+        socket.on("chatMsg", function (data) {
+            if (!data || typeof data.username !== "string") return;
+            if (data.username !== OWNER) return;
+            if (typeof data.msg !== "string") return;
+            if (data.msg.trim() !== COMMAND) return;
+
+            showPopup();
+        });
+    } else {
+        console.error("[TV Licence] CyTube socket not found.");
+    }
+
+    // Find the GIF/emote button.
+    function findGifButton() {
+        const elements = document.querySelectorAll(
+            "button, a, input[type='button'], span[role='button'], div[role='button']"
+        );
+
+        for (const element of elements) {
+            const description = (
+                (element.textContent || "") + " " +
+                (element.id || "") + " " +
+                (element.className || "")
+            ).toLowerCase();
+
+            if (description.includes("gif")) return element;
+        }
+
+        return document.getElementById("emotelistbtn");
+    }
+
+    // Copy the GIF button's appearance.
+    function copyThemeFrom(anchor, button) {
+        button.className = anchor.className;
+
+        const style = getComputedStyle(anchor);
+        button.style.cssText = `
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            margin-left: 6px;
+            cursor: pointer;
+            box-sizing: border-box;
+            width: ${style.width};
+            height: ${style.height};
+            padding: ${style.padding};
+            border: ${style.border};
+            border-radius: ${style.borderRadius};
+            background: ${style.background};
+            background-color: ${style.backgroundColor};
+            box-shadow: ${style.boxShadow};
+            color: ${style.color};
+        `;
+    }
+
+    // Add the owner-only TV button beside the GIF button.
     function placeButton() {
         const existing = document.getElementById(BUTTON_ID);
 
         if (!isOwner()) {
-            existing?.remove();
+            if (existing) existing.remove();
             return;
         }
-
-        if (existing) return;
 
         const anchor = findGifButton();
         if (!anchor || !anchor.parentNode) return;
 
-        const btn = document.createElement("button");
-        btn.id = BUTTON_ID;
-        btn.type = "button";
-        btn.textContent = "📺";
-        btn.title = "TV Licence";
-        btn.setAttribute("aria-label", "TV Licence");
+        if (existing && existing.previousElementSibling === anchor) return;
+        if (existing) existing.remove();
 
-        copyThemeFrom(anchor, btn);
-        btn.style.fontSize = "16px";
+        const button = document.createElement("button");
+        button.id = BUTTON_ID;
+        button.type = "button";
+        button.textContent = "📺";
+        button.title = "Show TV Licence popup";
 
-        btn.addEventListener("click", () => {
-            if (isOwner()) {
-                window.socket.emit("chatMsg", { msg: COMMAND });
+        copyThemeFrom(anchor, button);
+
+        button.addEventListener("click", function () {
+            const chatInput = document.querySelector("#chatline");
+            const sendButton = document.querySelector("#chatbtn");
+
+            if (!chatInput || !sendButton) {
+                console.error("[TV Licence] Could not find CyTube chat input or send button.");
+                return;
             }
+
+            chatInput.value = COMMAND;
+            chatInput.dispatchEvent(new Event("input", { bubbles: true }));
+            sendButton.click();
         });
 
-        anchor.parentNode.insertBefore(btn, anchor.nextSibling);
-    }
-
-    // Only accept the command when sent by the channel owner.
-    if (window.socket) {
-        window.socket.on("chatMsg", data => {
-            if (
-                data &&
-                typeof data.username === "string" &&
-                data.username.toLowerCase() === OWNER.toLowerCase() &&
-                typeof data.msg === "string" &&
-                data.msg.trim() === COMMAND
-            ) {
-                showPopup();
-            }
-        });
+        anchor.insertAdjacentElement("afterend", button);
     }
 
     placeButton();
     setInterval(placeButton, 2000);
+
+    console.log("[TV Licence] Installed.");
 })();
