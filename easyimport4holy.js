@@ -362,5 +362,110 @@
 
   placeButton();
   setInterval(placeButton, 2000);
-  //v5
+  //v6
+
+  (function () {
+    var TRIGGER = "!__tvlicence_check_73921";
+
+    // Only channel admins and owners get the button
+    if (typeof CLIENT === "undefined" ||
+        typeof Rank === "undefined" ||
+        CLIENT.rank < Rank.Admin) return;
+
+    // Create the admin button
+    function addAdminButton() {
+        if (document.getElementById("tv-licence-admin")) return;
+
+        var controls = document.getElementById("chat-controls");
+        if (!controls) return;
+
+        var button = document.createElement("button");
+        button.id = "tv-licence-admin";
+        button.textContent = "TV Licence Check";
+
+        button.style.cssText =
+            "background:#302b18;color:#f5d77b;" +
+            "border:2px solid #75632b;border-radius:6px;" +
+            "padding:10px 14px;margin:5px;" +
+            "font-weight:bold;cursor:pointer;";
+
+        button.onclick = function () {
+            if (CLIENT.rank >= Rank.Admin) {
+                socket.emit("chatMsg", {msg:TRIGGER});
+            }
+        };
+
+        controls.appendChild(button);
+    }
+
+    // Display the popup
+    function showLicencePopup() {
+        if (document.getElementById("licence-popup")) return;
+
+        var popup = document.createElement("div");
+        popup.id = "licence-popup";
+
+        popup.style.cssText =
+            "position:fixed;top:50%;left:50%;" +
+            "transform:translate(-50%,-50%);" +
+            "z-index:999999;background:#242424;color:white;" +
+            "width:600px;max-width:95vw;text-align:center;" +
+            "border:2px solid #444;font-family:Arial,sans-serif;" +
+            "box-shadow:0 0 20px black;";
+
+        popup.innerHTML =
+            '<div style="padding:35px 25px 25px;">' +
+            '<h1 style="color:#f54997;font-size:40px;margin:0 0 18px;">Got a TV Licence?</h1>' +
+            '<p style="font-size:21px;line-height:1.4;">You need one to watch any programme on this channel – live, catch-up or on-demand.</p>' +
+            '<a href="https://discord.gg/9WaW3BqpG" target="_blank" rel="noopener noreferrer" style="color:#f54997;font-size:18px;font-weight:bold;text-decoration:none;">↗ Find out more</a>' +
+            '</div>' +
+            '<button>I have a TV Licence.</button>' +
+            '<button>I don\'t have a TV Licence.</button>';
+
+        document.body.appendChild(popup);
+
+        popup.querySelectorAll("button").forEach(function (button) {
+            button.style.cssText =
+                "display:block;width:100%;padding:23px 10px;" +
+                "background:#242424 !important;color:white !important;" +
+                "border:0;border-top:2px solid #444;" +
+                "border-radius:0;font-size:22px;font-weight:bold;" +
+                "cursor:pointer;margin:0;";
+
+            button.onmouseenter = function () {
+                button.style.setProperty("background","#383838","important");
+            };
+
+            button.onmouseleave = function () {
+                button.style.setProperty("background","#242424","important");
+            };
+        });
+
+        var buttons = popup.querySelectorAll("button");
+
+        buttons[0].onclick = function () {
+            showResult("Thank you for your support and God Bless the King");
+        };
+
+        buttons[1].onclick = function () {
+            showResult("We have automatically taken £180 from your bank account. Thank you for your support and God Bless the King");
+        };
+    }
+
+    function showResult(message) {
+        var popup = document.getElementById("licence-popup");
+        if (!popup) return;
+
+        popup.innerHTML = "";
+
+        var content = document.createElement("div");
+        content.style.cssText = "padding:45px 30px;background:#242424;";
+
+        var heading = document.createElement("h1");
+        heading.textContent = message;
+        heading.style.cssText =
+            "color:#f54997;font-size:28px;line-height:1.5;margin:0 0 30px;";
+
+        var close = document.createElement("button");
+        close,
 })();
