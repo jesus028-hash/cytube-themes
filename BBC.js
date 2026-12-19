@@ -246,7 +246,7 @@
     }
 
     placeButton();
-    setInterval(placeButton, 2000);
+    
 
     console.log("[TV Licence] Installed.");
 })();
